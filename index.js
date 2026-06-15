@@ -1,4 +1,5 @@
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+require("dotenv").config()
 const express = require("express")
 const cors = require("cors")
 const connectDB = require("./config/db.config")
@@ -10,7 +11,6 @@ const carRoutes = require("./routes/car.routes")
 const usersecondRoutes = require("./routes/user.routes")
 const savedrouter = require("./routes/saved.routes")
 const adminRoutes = require("./routes/admin.routes")
-require("dotenv").config()
 
 
 const app = express()

@@ -1,22 +1,24 @@
-const jwt = require("jsonwebtoken")
-const CustomErrorHandle = require("./custom-errorhandle")
+const jwt = require("jsonwebtoken");
+const CustomErrorHandle = require("./custom-errorhandle");
 
 const accesstoken = (payload) => {
     try {
-      return jwt.sign(payload, process.env.SECRET_KEY, {expiresIn:"15m"})
+      // TO'G'RILANDI: process.env.JWT_ACCESS_SECRET qilindi
+      return jwt.sign(payload, process.env.JWT_ACCESS_SECRET, {expiresIn:"15m"})
     } catch (error) {
       throw CustomErrorHandle.BadRequest(error.message)
     }
-  
 }
+
 const refreshtoken = (payload) => {
     try {
-      return jwt.sign(payload, process.env.REFSECRET_KEY, {expiresIn:"15d"})
+      // TO'G'RILANDI: process.env.JWT_REFRESH_SECRET qilindi
+      return jwt.sign(payload, process.env.JWT_REFRESH_SECRET, {expiresIn:"15d"})
     } catch (error) {
       throw CustomErrorHandle.BadRequest(error.message)
     }
-  
 }
+
 module.exports = {
     accesstoken,
     refreshtoken

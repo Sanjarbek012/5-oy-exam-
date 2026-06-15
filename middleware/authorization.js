@@ -1,30 +1,41 @@
 const jwt = require("jsonwebtoken");
 const CustomErrorHandle = require("../utils/custom-errorhandle");
+const { accesstoken } = require("../utils/token");
 
 module.exports = function (req, res, next) {
   try {
-    const accesstoken = req.cookies.access_token;
+    const refresh_token = req.cookies.refresh_token;
 
-    if (!accesstoken) {
-      throw CustomErrorHandle.UnAuhtorized("Access token not found!");
+    if (!refresh_token) {
+      // Sizing custom-errorhandle faylingizdagi imlo xatosiga moslab UnAuhtorized qoldirildi
+      throw CustomErrorHandle.UnAuhtorized("Refresh token not found!");
     }
 
-    let decode;
-    try {
-      decode = jwt.verify(accesstoken, process.env.SECRET_KEY);
-    } catch (err) {
-      throw CustomErrorHandle.UnAuhtorized("Invalid or expired token!");
-    }
+    // .env faylidagi yangi nomga moslashtirildi (JWT_REFRESH_SECRET)
+    const decode = jwt.verify(refresh_token, process.env.JWT_REFRESH_SECRET);
 
-    req.user = decode;
+    const payload = {
+      username: decode.username,
+      email: decode.email,
+      role: decode.role,
+      id: decode.id || decode._id,
+    };
 
-    const allowedRoles = ["admin"];
-    if (!allowedRoles.includes(req.user.role)) {
-      throw CustomErrorHandle.Forbidden("You are not admin");
-    }
+    const access_token = accesstoken(payload);
 
-    next();
+    res.cookie("access_token", access_token, {
+      httpOnly: true,
+      maxAge: 1000 * 60 * 15,
+    });
+
+    return res.status(200).json({
+      message: "Succesful", 
+      access_token,
+    });
   } catch (error) {
+    if (error.name === "JsonWebTokenError" || error.name === "TokenExpiredError") {
+      return next(CustomErrorHandle.UnAuhtorized("Yaroqsiz yoki muddati o'tgan refresh token!"));
+    }
     next(error);
   }
 };

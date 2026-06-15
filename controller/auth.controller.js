@@ -1,17 +1,17 @@
 require("dotenv").config(); 
 const bcryptjs = require("bcryptjs");
-const jwt = require("jsonwebtoken"); // jwt'ni to'g'ridan-to'g'ri shu yerga olib kirdik
+const jwt = require("jsonwebtoken");
 const AuthSchema = require("../schema/auth.schema");
 const CustomErrorHandle = require("../utils/custom-errorhandle");
 
-// Token yaratish funksiyalari (tashqi faylga ishonmay, shu yerda yozib qo'yamiz)
+// ✅ TO'G'RILANDI: .env faylingizdagi yangi kalitlarga moslashtirildi
 const localAccessToken = (payload) => {
-  const secret = process.env.SECRET || "desbuuvbusvjnsivsnfnvjnsibfv";
+  const secret = process.env.JWT_ACCESS_SECRET;
   return jwt.sign(payload, secret, { expiresIn: "15m" });
 };
 
 const localRefreshToken = (payload) => {
-  const secret = process.env.REFRESH_SECRET || "svnrvubsjvruvjdsfjvsorvjd";
+  const secret = process.env.JWT_REFRESH_SECRET;
   return jwt.sign(payload, secret, { expiresIn: "15d" });
 };
 
@@ -19,12 +19,12 @@ const registr = async (req, res, next) => {
   try {
     const { username, email, password, adminKey } = req.body;
     if (!username || !email || !password) {
-      throw CustomErrorHandle.UnAuhtorized("Username, email, password are required!");
+      throw CustomErrorHandle.UnAuthorized("Username, email, password are required!");
     }
 
     const foundedEmail = await AuthSchema.findOne({ email });
     if (foundedEmail) {
-      throw CustomErrorHandle.BadRequest("Email alredy exist!");
+      throw CustomErrorHandle.BadRequest("Email already exist!");
     }
 
     const foundedusername = await AuthSchema.findOne({ username });
@@ -34,9 +34,8 @@ const registr = async (req, res, next) => {
 
     const hash = await bcryptjs.hash(password, 12);
 
-    // Test uchun doimiy kod
     const randomNumbers = "111111";
-    const time = Date.now() + 600000; // 10 daqiqa
+    const time = Date.now() + 600000; 
 
     let role = "user";
     if (adminKey === process.env.ADMIN_SECRET_KEY) {
@@ -70,7 +69,7 @@ const verify = async (req, res, next) => {
 
     const foundedUser = await AuthSchema.findOne({ email });
     if (!foundedUser) {
-      throw CustomErrorHandle.UnAuhtorized("User not found!");
+      throw CustomErrorHandle.UnAuthorized("User not found!");
     }
 
     const time = Date.now();
@@ -93,7 +92,6 @@ const verify = async (req, res, next) => {
       id: foundedUser._id,
     };
 
-    // O'zimizning ichki funksiyadan xavfsiz tokenlarni olamiz
     const access_token = localAccessToken(payload);
     const refresh_token = localRefreshToken(payload);
 
@@ -106,9 +104,11 @@ const verify = async (req, res, next) => {
       maxAge: 3600 * 1000 * 24 * 15,
     });
 
+    // ✅ Bearer token sifatida nusxalab olishingiz uchun refresh_token ham jsonga qo'shildi
     res.status(200).json({
-      message: "Succesful",
+      message: "Successful",
       access_token,
+      refresh_token 
     });
   } catch (error) {
     next(error);
@@ -120,7 +120,7 @@ const login = async (req, res, next) => {
     const { email, password } = req.body;
 
     if (!email || !password) {
-      throw CustomErrorHandle.UnAuhtorized("Email, password are required!");
+      throw CustomErrorHandle.UnAuthorized("Email, password are required!");
     }
 
     const foundedUser = await AuthSchema.findOne({ email });
@@ -150,12 +150,14 @@ const login = async (req, res, next) => {
         maxAge: 3600 * 1000 * 24 * 15,
       });
 
+      // ✅ Bearer token sifatida nusxalab olishingiz uchun refresh_token ham jsonga qo'shildi
       res.status(200).json({
-        message: "Login succesful",
+        message: "Login successful",
         access_token,
+        refresh_token 
       });
     } else {
-      throw CustomErrorHandle.UnAuhtorized("Invalid password or account not verified");
+      throw CustomErrorHandle.UnAuthorized("Invalid password or account not verified");
     }
   } catch (error) {
     next(error);
@@ -177,7 +179,7 @@ const resendOtp = async (req, res, next) => {
     const { email } = req.body;
     const user = await AuthSchema.findOne({ email });
     if (!user) {
-      throw CustomErrorHandle.UnAuhtorized("User not found");
+      throw CustomErrorHandle.UnAuthorized("User not found");
     }
 
     const randomNumbers = "111111";
@@ -189,7 +191,7 @@ const resendOtp = async (req, res, next) => {
     });
 
     res.status(200).json({
-      message: "Succesful",
+      message: "Successful",
       otp: randomNumbers
     });
   } catch (error) {
@@ -203,7 +205,7 @@ const forgotPassword = async (req, res, next) => {
 
     const foundeduser = await AuthSchema.findOne({ email });
     if (!foundeduser) {
-      throw CustomErrorHandle.UnAuhtorized("User not found");
+      throw CustomErrorHandle.UnAuthorized("User not found");
     }
 
     const time = Date.now();
@@ -219,7 +221,7 @@ const forgotPassword = async (req, res, next) => {
     await AuthSchema.findByIdAndUpdate(foundeduser._id, { password: hashpassword });
 
     res.status(200).json({
-      message: "Succesful"
+      message: "Successful"
     });
   } catch (error) {
     next(error);
